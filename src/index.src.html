@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinFortress: Enflasyon Savunması</title>
+<!-- Tailwind, Chart.js ve yazı tipleri dosyanın içine gömülüdür: internet gerekmez. -->
+<style>/*__FONTS__*/</style>
+<style>/*__TW__*/</style>
+<style>
+body{font-family:'DM Sans',Arial,sans-serif}
+h1,h2,h3,.font-display{font-family:'Fraunces',Georgia,serif}
+.phone-scroll::-webkit-scrollbar{width:4px}
+.phone-scroll::-webkit-scrollbar-thumb{background:#cbc4b3;border-radius:99px}
+@keyframes floatUp{0%{opacity:0;transform:translateY(10px) scale(.85)}20%{opacity:1;transform:translateY(-4px) scale(1.05)}100%{opacity:0;transform:translateY(-46px)}}
+.float-xp{animation:floatUp 1.3s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-.6deg)}40%{transform:translateX(6px) rotate(.6deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.shake{animation:shake .6s ease-in-out}
+@keyframes pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.shield-pulse{transform-origin:center;animation:pulse2 3s ease-in-out infinite}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;width:100%;height:20px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#E3DDCF}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#E3DDCF}
+.dark-slider::-webkit-slider-runnable-track{background:#2E4A40!important}
+.dark-slider::-moz-range-track{background:#2E4A40!important}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:18px;width:18px;border-radius:50%;background:#14533C;border:2px solid #fff;box-shadow:0 1px 4px #0005;margin-top:-6px}
+input[type=range]::-moz-range-thumb{height:15px;width:15px;border-radius:50%;background:#14533C;border:2px solid #fff}
+.dark-slider::-webkit-slider-thumb{background:#E0B15A!important}
+.dark-slider::-moz-range-thumb{background:#E0B15A!important}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #E0B15A;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body class="min-h-screen bg-pine-950 text-sand-50 antialiased">
+<div class="min-h-screen w-full max-w-[1500px] mx-auto px-4 py-5 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-14">
+
+<!-- ============ TELEFON ============ -->
+<div id="phone" class="relative shrink-0 w-[375px] h-[790px] bg-black rounded-[3rem] p-3 border-[3px] border-pine-600 shadow-2xl">
+<div class="relative w-full h-full bg-sand-50 text-sand-900 rounded-[2.3rem] overflow-hidden flex flex-col">
+  <div class="bg-white px-6 pt-2.5 pb-2 flex items-center justify-between text-mini font-semibold text-sand-700 border-b border-sand-100">
+    <span id="clock">14:30</span><div class="w-24 h-5 bg-black rounded-full"></div><span>%100</span>
+  </div>
+
+  <div id="toast" role="status" class="pointer-events-none absolute top-12 inset-x-4 z-50 flex justify-center transition-all duration-300 opacity-0 -translate-y-2">
+    <div class="bg-pine-900 text-white text-note font-medium px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2"><span id="toast-i"></span><span id="toast-m"></span></div>
+  </div>
+  <div id="storm" class="pointer-events-none absolute inset-0 z-40 bg-pine-950/70 transition-opacity duration-300 flex items-center justify-center opacity-0">
+    <div class="bg-pine-900 text-white px-5 py-3 rounded-2xl border border-gold-400 flex items-center gap-3"><span class="text-3xl">⛈️</span><div><p class="font-bold text-gold-300">Enflasyon fırtınası</p><p id="storm-t" class="text-note"></p></div></div>
+  </div>
+
+  <div id="content" class="flex-1 overflow-y-auto phone-scroll pb-4">
+
+  <!-- KALEM -->
+  <section id="tab-kalem" class="tab px-4 pt-3 space-y-3">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-extrabold text-pine-700 leading-tight">FinFortress</h1>
+        <p class="text-mini font-semibold text-sand-500"><span id="lvl"></span> · <span id="xp"></span></p>
+      </div>
+      <div class="flex gap-1.5">
+        <span id="vip" class="hidden text-mini font-bold bg-gold-100 text-gold-700 px-2.5 py-1 rounded-full">🎓 VIP</span>
+        <span class="text-mini font-bold bg-ember-50 text-ember-700 px-2.5 py-1 rounded-full">🔥 <span id="streak"></span> gün seri</span>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl p-2.5 border border-sand-200">
+      <div class="flex justify-between text-mini font-semibold mb-1"><span id="tier" class="text-pine-700"></span><span id="next" class="text-sand-500"></span></div>
+      <div class="h-1.5 bg-sand-100 rounded-full overflow-hidden"><div id="xpbar" class="h-full bg-pine-500 rounded-full transition-all duration-500"></div></div>
+    </div>
+    <div id="castle-card" class="relative rounded-2xl bg-gradient-to-b from-pine-700 to-pine-950 p-3 overflow-hidden">
+      <div id="float" class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"></div>
+      <div class="flex justify-between text-mini font-semibold text-sand-100"><span id="month-b"></span><span id="shield-b"></span></div>
+      <svg viewBox="0 0 300 172" class="w-full h-44" role="img" aria-label="Birikim kalesi">
+        <defs>
+          <radialGradient id="sg"><stop offset="60%" stop-color="#E0B15A" stop-opacity=".03"/><stop offset="88%" stop-color="#E0B15A" stop-opacity=".28"/><stop offset="100%" stop-color="#F4D58D" stop-opacity=".8"/></radialGradient>
+          <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F7DE9B"/><stop offset="50%" stop-color="#E0B15A"/><stop offset="100%" stop-color="#9A6A14"/></linearGradient>
+        </defs>
+        <g fill="#F4EBD3"><circle cx="40" cy="24" r="1.2" opacity=".7"/><circle cx="85" cy="18" r="1" opacity=".5"/><circle cx="245" cy="28" r="1.5" opacity=".7"/><circle cx="270" cy="52" r="1" opacity=".6"/><circle cx="28" cy="64" r="1" opacity=".5"/></g>
+        <path d="M55 135 Q150 152 245 135 L215 162 Q150 174 85 162Z" fill="#5A3416"/><ellipse cx="150" cy="135" rx="96" ry="15" fill="#4C9A6C"/>
+        <g id="castle"></g><g id="damage"></g>
+        <g id="shield" class="shield-pulse" opacity="0"><ellipse cx="150" cy="92" rx="100" ry="72" fill="url(#sg)" stroke="#E0B15A" stroke-width="2" stroke-dasharray="6 4"/></g>
+      </svg>
+      <div class="flex justify-between text-mini font-semibold mb-1"><span class="text-sand-100">Kale sağlığı (alım gücü)</span><span id="hp-t" class="font-bold"></span></div>
+      <div class="h-2 bg-black/40 rounded-full overflow-hidden"><div id="hp" class="h-full rounded-full transition-all duration-700"></div></div>
+    </div>
+    <button id="nudge" onclick="switchTab('kalkan')" class="w-full text-left bg-ember-50 border border-ember-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2"><span id="nudge-t" class="text-note text-ember-700"></span><span class="text-ember-700 font-bold">→</span></button>
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="bg-white rounded-2xl p-3 border border-sand-200"><p class="text-mini font-semibold text-sand-500">Nominal bakiye</p><p id="nom" class="text-xl font-extrabold"></p><p class="text-mini text-sand-500">Hesapta görünen</p></div>
+      <div class="bg-pine-50 rounded-2xl p-3 border border-pine-200"><p class="text-mini font-semibold text-pine-600">Reel alım gücü</p><p id="real" class="text-xl font-extrabold text-pine-700"></p><p class="text-mini text-sand-500">Başlangıç fiyatlarıyla</p></div>
+    </div>
+    <div class="bg-white rounded-2xl p-3 border border-sand-200 space-y-2.5">
+      <div class="flex justify-between items-baseline"><h2 class="text-base font-bold">Tasarruf ekle</h2><span class="text-mini font-semibold text-pine-600">Tutar ne olursa olsun +20 XP</span></div>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="addSavings(150,'Kahve yerine')" class="p-2 rounded-xl bg-sand-50 hover:bg-pine-50 border border-sand-200 active:scale-95 transition"><span class="block">☕</span><b class="block text-sm">+150 ₺</b><span class="text-mini text-sand-500">Kahve yerine</span></button>
+        <button onclick="addSavings(400,'Evde yemek')" class="p-2 rounded-xl bg-sand-50 hover:bg-pine-50 border border-sand-200 active:scale-95 transition"><span class="block">🥗</span><b class="block text-sm">+400 ₺</b><span class="text-mini text-sand-500">Evde yemek</span></button>
+        <button onclick="addSavings(1000,'Günde 33 ₺ planı')" class="p-2 rounded-xl bg-sand-50 hover:bg-pine-50 border border-sand-200 active:scale-95 transition"><span class="block">📅</span><b class="block text-sm whitespace-nowrap">33 ₺/gün</b><span class="text-mini text-sand-500">Ayda 1.000 ₺</span></button>
+      </div>
+      <div class="flex gap-2"><input id="custom" type="number" min="1" max="1000000" inputmode="numeric" aria-label="Özel tutar" placeholder="Özel tutar (₺)" class="flex-1 min-w-0 text-sm bg-sand-50 border border-sand-200 rounded-xl px-3 py-2"><button onclick="addCustom()" class="px-4 bg-pine-600 hover:bg-pine-700 text-white text-sm font-bold rounded-xl">Ekle</button></div>
+    </div>
+  </section>
+
+  <!-- KALKAN -->
+  <section id="tab-kalkan" class="tab hidden px-4 pt-3 space-y-3">
+    <div><h2 class="text-xl font-extrabold text-pine-700">Enflasyon kalkanı</h2><p class="text-note text-sand-500">Birikimini dağıt, beklenen reel sonucu hemen gör.</p></div>
+    <div class="grid grid-cols-3 gap-2">
+      <button onclick="preset('cash')" class="py-2 rounded-xl text-note font-bold bg-white border border-sand-300 hover:bg-ember-50">Tamamen nakit</button>
+      <button onclick="preset('balanced')" class="py-2 rounded-xl text-note font-bold bg-white border border-sand-300 hover:bg-pine-50">Dengeli kalkan</button>
+      <button onclick="preset('max')" class="py-2 rounded-xl text-note font-bold bg-white border border-sand-300 hover:bg-pine-50">Güçlü kalkan</button>
+    </div>
+    <div class="bg-pine-700 rounded-2xl p-3.5 text-white">
+      <div class="flex justify-between items-end"><div><p class="text-mini text-pine-200">Kalkan gücü</p><p id="sh-pow" class="text-3xl font-extrabold font-display"></p></div><div class="text-right text-note"><p>Net getiri <b id="sh-y"></b></p><p>Enflasyon <b id="sh-i"></b></p><p>Reel sonuç <b id="sh-r"></b></p></div></div>
+      <div class="h-2 bg-black/30 rounded-full overflow-hidden mt-2"><div id="sh-bar" class="h-full bg-gold-400 transition-all duration-300"></div></div>
+      <p class="text-mini text-pine-100 mt-1.5">Kalkan gücü = net getiri ÷ enflasyon. %100 olduğunda alım gücün korunur.</p>
+    </div>
+    <div id="assets" class="space-y-2"></div>
+    <p class="text-mini text-sand-500">Eğitim amaçlı simülasyondur, yatırım tavsiyesi değildir. Geçmiş getiri geleceği göstermez.</p>
+  </section>
+
+  <!-- FIRTINA -->
+  <section id="tab-firtina" class="tab hidden px-4 pt-3 space-y-3">
+    <div class="flex items-start justify-between"><div><h2 class="text-xl font-extrabold text-pine-700">Enflasyon fırtınası</h2><p class="text-note text-sand-500">Zamanı ilerlet, kaleni test et.</p></div><span id="inf-b" class="shrink-0 text-mini font-bold bg-ember-100 text-ember-700 px-2 py-1 rounded-lg"></span></div>
+    <div id="controls" class="grid grid-cols-2 gap-2">
+      <button onclick="storm(1)" class="py-2 rounded-xl bg-white border border-sand-300 text-note font-bold">+1 ay</button>
+      <button onclick="storm(6)" class="py-2 rounded-xl bg-white border border-sand-300 text-note font-bold">+6 ay</button>
+      <button onclick="storm(12)" class="col-span-2 py-2.5 rounded-xl bg-ember-600 hover:bg-ember-700 text-white text-sm font-extrabold">⛈️ 1 yıllık fırtınayı başlat</button>
+    </div>
+    <div class="bg-white rounded-2xl p-3 border border-sand-200"><div class="flex justify-between mb-1"><h3 class="text-sm font-bold">Nominal ve reel değer</h3><span id="ch-m" class="text-mini text-sand-500"></span></div><div class="relative h-56"><canvas id="chart" role="img" aria-label="Nominal bakiye, reel alım gücü ve nakit karşılaştırması"></canvas></div></div>
+    <div id="fb" class="rounded-2xl p-3.5 border"><h3 id="fb-t" class="text-base font-extrabold"></h3><p id="fb-d" class="text-note mt-0.5"></p></div>
+  </section>
+
+  <!-- AKADEMİ -->
+  <section id="tab-akademi" class="tab hidden px-4 pt-3 space-y-3">
+    <div><h2 class="text-xl font-extrabold text-pine-700">VIP Akademi</h2><p class="text-note text-sand-500">VIP olmak bakiyeyle değil bilgiyle olur: 5 sorudan 4’ünü doğru yanıtla.</p></div>
+    <div id="quiz" class="bg-white rounded-2xl p-3.5 border border-sand-200"></div>
+    <h3 class="text-base font-bold">Görevler</h3><div id="quests" class="space-y-2"></div>
+    <h3 class="text-base font-bold">Dersler</h3><div id="lessons" class="space-y-1.5"></div>
+  </section>
+  </div>
+
+  <nav class="bg-white border-t border-sand-200 px-2 py-1.5 grid grid-cols-4 gap-1">
+    <button data-t="kalem" onclick="switchTab('kalem')" class="nav py-1 rounded-xl text-mini font-bold"><span class="block text-lg leading-6">🏰</span>Kalem</button>
+    <button data-t="kalkan" onclick="switchTab('kalkan')" class="nav py-1 rounded-xl text-mini font-bold"><span class="block text-lg leading-6">🛡️</span>Kalkan</button>
+    <button data-t="firtina" onclick="switchTab('firtina')" class="nav py-1 rounded-xl text-mini font-bold"><span class="block text-lg leading-6">⛈️</span>Fırtına</button>
+    <button data-t="akademi" onclick="switchTab('akademi')" class="nav py-1 rounded-xl text-mini font-bold"><span class="block text-lg leading-6">🎓</span>Akademi</button>
+  </nav>
+</div></div>
+
+<!-- ============ SUNUM PANELİ ============ -->
+<aside id="panel" class="w-full max-w-[470px] space-y-4">
+  <div><h2 class="text-3xl font-extrabold text-sand-50">Sunum paneli</h2><p class="text-sand-200 text-sm">Adımlara sırayla basın. Grafik için telefonda Fırtına sekmesini açın.</p></div>
+  <div class="grid grid-cols-2 gap-2" id="demo">
+    <button onclick="demo(1)" class="text-left p-3 rounded-xl bg-pine-800 hover:bg-pine-600 border border-pine-600"><b class="block text-gold-300">1. Korumasız fırtına</b><span class="text-note text-sand-200">10.000 ₺ nakit, 1 yıl</span></button>
+    <button onclick="demo(2)" class="text-left p-3 rounded-xl bg-pine-800 hover:bg-pine-600 border border-pine-600"><b class="block text-gold-300">2. Kalkanı kuşan</b><span class="text-note text-sand-200">Başa dön, parayı dağıt</span></button>
+    <button onclick="demo(3)" class="text-left p-3 rounded-xl bg-pine-800 hover:bg-pine-600 border border-pine-600"><b class="block text-gold-300">3. Aynı fırtına</b><span class="text-note text-sand-200">Bu kez kalkanla, 1 yıl</span></button>
+    <button onclick="demo(4)" class="text-left p-3 rounded-xl bg-pine-800 hover:bg-pine-600 border border-pine-600"><b class="block text-gold-300">4. VIP Akademi</b><span class="text-note text-sand-200">Bir soruyu sınıfa sor</span></button>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <div class="bg-pine-900 rounded-xl p-3"><p class="text-note text-sand-200">Nominal değer</p><p id="p-nom" class="text-2xl font-extrabold"></p></div>
+    <div class="bg-pine-900 rounded-xl p-3"><p class="text-note text-sand-200">Reel alım gücü</p><p id="p-real" class="text-2xl font-extrabold text-gold-300"></p></div>
+    <div class="bg-pine-900 rounded-xl p-3"><p class="text-note text-sand-200">Reel getiri</p><p id="p-ret" class="text-2xl font-extrabold"></p></div>
+    <div class="bg-pine-900 rounded-xl p-3"><p class="text-note text-sand-200">Para yanılsaması farkı</p><p id="p-ill" class="text-2xl font-extrabold text-ember-400"></p></div>
+  </div>
+  <div class="bg-pine-900 rounded-xl p-4 space-y-2">
+    <label class="block text-sm font-bold" for="scn">Senaryo</label>
+    <select id="scn" onchange="setScenario(this.value)" class="w-full rounded-lg bg-pine-800 border border-pine-500 text-sand-50 px-3 py-2 text-sm"></select>
+    <div id="rates" class="space-y-1"></div>
+    <label class="flex items-center gap-2 text-sm pt-1"><input id="tax" type="checkbox" checked onchange="state.tax=this.checked;render()" class="w-4 h-4 accent-[#E0B15A]">Mevduat ve fon getirisinden %17,5 stopaj düş</label>
+    <p id="scn-note" class="text-note text-sand-200"></p>
+  </div>
+  <button onclick="resetApp()" class="w-full py-2.5 rounded-xl border border-pine-500 hover:bg-pine-800 text-sm font-bold">Her şeyi sıfırla</button>
+</aside>
+</div>
+
+<script>/*__CHART__*/</script>
+<script>
+// ---------- MODEL ----------
+// Reel getiri (Fisher): (1 + net nominal) / (1 + enflasyon) - 1
+// Kalkan gücü: portföyün net getirisi / enflasyon
+const KEYS=['cash','deposit','ppf','gold'], STOPAJ=0.175, START=10000;
+const ASSETS={
+  cash:{name:'Nakit (vadesiz)',note:'Getiri yok, enflasyona açık',color:'#C2410C'},
+  deposit:{name:'Vadeli mevduat',note:'Düşük risk, stopaja tabi',color:'#2F7A58'},
+  ppf:{name:'Para piyasası fonu',note:'Düşük risk, günlük nakde çevrilir, stopaja tabi',color:'#14533C'},
+  gold:{name:'Altın',note:'Yüksek oynaklık: koruma garantisi yok',color:'#B98522'}};
+const SCENARIOS={
+  real:{name:'Gerçekleşen: Kasım 2025 – Kasım 2026',inf:30.08,deposit:32.86,ppf:44.61,gold:9.605,
+    note:'Enflasyon, mevduat ve altın TÜİK Kasım 2026 bültenlerinden; fon getirisi TEFAS verisiyle kategori medyanı. Getiriler brüttür.'},
+  high:{name:'Varsayım: yüksek enflasyon',inf:45,deposit:42,ppf:48,gold:52,note:'Varsayımsal senaryo. Gerçek veri değildir.'},
+  low:{name:'Varsayım: enflasyon düşüyor',inf:18,deposit:20,ppf:23,gold:10,note:'Varsayımsal senaryo. Gerçek veri değildir.'}};
+const TIERS=[['Kamp çadırı',0],['Ahşap kulübe',150],['Taş kule',300],['Zırhlı kale',500],['Altın hisar',750]]; // XP eşikleri
+const QUIZ=[
+ {q:'10.000 ₺ bir yıl nakitte bekledi, enflasyon %30. Alım gücü bugünün parasıyla yaklaşık kaç ₺?',o:['10.000 ₺','7.000 ₺','7.692 ₺','13.000 ₺'],a:2,e:'10.000 ÷ 1,30 = 7.692. Doğrudan %30 düşmek sık yapılan bir hatadır.'},
+ {q:'Paran %25 kazandı, enflasyon %30 oldu. Sonuç ne?',o:['%25 zenginleştim','Alım gücüm yaklaşık %3,8 azaldı','Alım gücüm %5 arttı','Hiçbir şey değişmedi'],a:1,e:'1,25 ÷ 1,30 − 1 ≈ −%3,8. Bakiye büyür ama daha az şey alır: para yanılsaması.'},
+ {q:'1.000 ₺, yıllık %30 bileşik getiriyle 2 yıl sonra kaç ₺ olur?',o:['1.600 ₺','1.300 ₺','1.900 ₺','1.690 ₺'],a:3,e:'1.000 × 1,30 × 1,30 = 1.690. Fazladan 90 ₺, getirinin getirisidir.'},
+ {q:'“Altın her yıl enflasyona karşı korur.” Doğru mu?',o:['Hayır, kaybettirdiği yıllar olur','Evet, her zaman'],a:0,e:'TÜİK’e göre Kasım 2026’da külçe altının yıllık reel getirisi −%15,74.'},
+ {q:'Mevduat brüt %32,9 verdi, stopaj %17,5, enflasyon %30. Net sonuç?',o:['%2,9 reel kazanç','Küçük bir reel kayıp','%32,9 reel kazanç'],a:1,e:'Net getiri 32,9 × 0,825 ≈ %27,1. Bu, %30 enflasyonun altında kalır.'}];
+const LESSONS=[
+ ['Nominal ve reel getiri','Nominal getiri bakiyedeki artıştır. Reel getiri, enflasyondan arındırılmış alım gücü artışıdır: (1 + nominal) ÷ (1 + enflasyon) − 1.',0],
+ ['Para yanılsaması','Parayı satın alabildikleriyle değil, üzerinde yazan sayıyla değerlendirme eğilimi (Shafir, Diamond ve Tversky, 1997).',0],
+ ['Bileşik getiri','Kazancın da kazanç üretmesidir. Süre uzadıkça etkisi hızlanır.',0],
+ ['Acil durum fonu','Beklenmedik gider veya gelir kaybı için ayrılan, hızla nakde çevrilebilen birikim. Yatırımdan önce gelir.',1],
+ ['Çeşitlendirme','Tek araca bağlı kalmamak. Altının kötü geçtiği yılda fon, fonun zayıf kaldığı yılda altın dengeleyebilir.',1],
+ ['Net getiriyi hesaplama','Brüt oran yanıltır: önce stopajı düş, sonra enflasyonla karşılaştır.',1]];
+
+let state={}, chart=null;
+const $=id=>document.getElementById(id);
+const newQuests=()=>[
+ {id:'save',t:'İlk tasarruf',d:'Herhangi bir tutar ekle.',xp:50,i:'🪙'},
+ {id:'shield',t:'Kalkanı kuşan',d:'Kalkan gücünü %80’in üzerine çıkar.',xp:100,i:'🛡️'},
+ {id:'storm',t:'Fırtına testi',d:'En az 12 aylık simülasyon çalıştır.',xp:100,i:'⛈️'},
+ {id:'real',t:'Reel kazanç',d:'12 ay sonunda alım gücünü koru.',xp:150,i:'🏆'},
+ {id:'vip',t:'VIP Akademi',d:'Quizde en az 4 doğru yap.',xp:100,i:'🎓'}];
+function money(){ // yalnızca para ve zaman
+  return {bal:{cash:START,deposit:0,ppf:0,gold:0},alloc:{cash:100,deposit:0,ppf:0,gold:0},month:0,cum:1,principal:START,cashOnly:START,
+    hist:{l:['0'],n:[START],r:[START],c:[START]}};
+}
+function setScenario(k){const s=SCENARIOS[k];state.scn=k;state.inf=s.inf;state.rates={cash:0,deposit:s.deposit,ppf:s.ppf,gold:s.gold};render();}
+
+// ---------- BİÇİM ----------
+const tl=v=>Math.round(v).toLocaleString('tr-TR')+' ₺';
+const pct=(v,d=1)=>{const r=+v.toFixed(d);return (r<0?'−':'')+'%'+Math.abs(r).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});};
+const spct=v=>(+v.toFixed(1)>0?'+':'')+pct(v);
+
+// ---------- HESAP ----------
+const total=()=>KEYS.reduce((a,k)=>a+state.bal[k],0);
+const real=()=>total()/state.cum;
+const net=k=>state.rates[k]*(state.tax&&(k==='deposit'||k==='ppf')?1-STOPAJ:1); // yıllık net %
+const portYield=()=>KEYS.reduce((a,k)=>a+state.alloc[k]/100*net(k),0);
+const shield=()=>Math.max(0,Math.min(100,portYield()/state.inf*100));
+const health=()=>real()/state.principal*100;
+const level=()=>TIERS.reduce((a,t,i)=>state.xp>=t[1]?i:a,0);
+function syncAlloc(){ // yüzdeler tam 100 etsin, sıfır bakiyeye pay düşmesin
+  const t=total();if(t<=0)return;
+  const p=KEYS.map(k=>({k,x:state.bal[k]/t*100}));p.forEach(o=>o.f=Math.floor(o.x));
+  let left=100-p.reduce((a,o)=>a+o.f,0);
+  [...p].sort((a,b)=>(b.x-b.f)-(a.x-a.f)).forEach(o=>{if(left-->0)o.f++;});
+  p.forEach(o=>state.alloc[o.k]=o.f);
+}
+function syncBal(){const t=total();KEYS.forEach(k=>state.bal[k]=t*state.alloc[k]/100);}
+
+// ---------- BİLDİRİM (sıralı) ----------
+let tq=[],tBusy=false;
+function toast(m,i){tq.push([m,i]);if(!tBusy)nextToast();}
+function nextToast(){const n=tq.shift();if(!n){tBusy=false;return;}tBusy=true;$('toast-m').textContent=n[0];$('toast-i').textContent=n[1];
+  $('toast').classList.remove('opacity-0','-translate-y-2');setTimeout(()=>{$('toast').classList.add('opacity-0','-translate-y-2');setTimeout(nextToast,250);},1700);}
+function gainXP(n){const b=level();state.xp+=n;const e=document.createElement('div');e.className='float-xp absolute bg-gold-400 text-pine-950 font-extrabold text-sm px-3 py-1 rounded-full';e.textContent='+'+n+' XP';$('float').appendChild(e);setTimeout(()=>e.remove(),1350);
+  if(level()>b)toast('Kalen büyüdü: '+TIERS[level()][0],'🏰');}
+function quest(id){const q=state.quests.find(x=>x.id===id);if(q&&!q.done){q.done=true;toast('Görev tamam: '+q.t,'🎉');gainXP(q.xp);}}
+
+// ---------- EYLEMLER ----------
+function switchTab(t){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('hidden',e.id!=='tab-'+t));
+  document.querySelectorAll('.nav').forEach(b=>{const a=b.dataset.t===t;b.classList.toggle('bg-pine-100',a);b.classList.toggle('text-pine-700',a);b.classList.toggle('text-sand-500',!a);b.setAttribute('aria-current',a?'page':'false');});
+  $('content').scrollTop=0;if(t==='firtina'&&chart)chart.resize();}
+function addSavings(a,label){
+  state.bal.cash+=a;state.cashOnly+=a;state.principal+=a/state.cum;syncAlloc();
+  const h=state.hist,i=h.n.length-1;h.n[i]=total();h.r[i]=real();h.c[i]=state.cashOnly/state.cum;
+  toast(tl(a)+' eklendi: '+label,'💰');gainXP(20);quest('save');render();}
+function addCustom(){const v=parseFloat($('custom').value);if(!(v>0)||v>1e6){toast('1 ile 1.000.000 ₺ arasında bir tutar gir.','⚠️');return;}addSavings(v,'özel tutar');$('custom').value='';}
+function setAlloc(k,v){v=+v;const o=KEYS.filter(x=>x!==k),s=o.reduce((a,x)=>a+state.alloc[x],0),rem=100-v;state.alloc[k]=v;
+  if(s===0){const f=k==='cash'?'ppf':'cash';o.forEach(x=>state.alloc[x]=x===f?rem:0);}
+  else{let left=rem;const big=o.reduce((a,x)=>state.alloc[x]>state.alloc[a]?x:a,o[0]);o.filter(x=>x!==big).forEach(x=>{state.alloc[x]=Math.round(state.alloc[x]/s*rem);left-=state.alloc[x];});state.alloc[big]=Math.max(0,left);}
+  syncBal();if(shield()>=80)quest('shield');render();}
+function preset(p,quiet){state.alloc={cash:{cash:100,deposit:0,ppf:0,gold:0},balanced:{cash:10,deposit:30,ppf:45,gold:15},max:{cash:0,deposit:30,ppf:60,gold:10}}[p];
+  syncBal();if(!quiet)toast('Kalkan gücü: '+pct(shield(),0),'🛡️');if(shield()>=80)quest('shield');render();}
+function storm(n){
+  $('storm-t').textContent=n+' ay ilerliyor, enflasyon '+pct(state.inf);$('storm').classList.remove('opacity-0');
+  $('castle-card').classList.add('shake');$('controls').classList.add('shake');
+  setTimeout(()=>{$('storm').classList.add('opacity-0');$('castle-card').classList.remove('shake');$('controls').classList.remove('shake');},850);
+  const m=r=>Math.pow(1+r/100,1/12);
+  for(let i=0;i<n;i++){state.month++;state.cum*=m(state.inf);KEYS.forEach(k=>state.bal[k]*=m(net(k)));
+    const h=state.hist;h.l.push(''+state.month);h.n.push(total());h.r.push(real());h.c.push(state.cashOnly/state.cum);}
+  syncAlloc();if(state.month>=12){quest('storm');if(health()>=99.95)quest('real');}render();}
+function demo(n){
+  if(n===1){Object.assign(state,money());render();switchTab('kalem');storm(12);}
+  if(n===2){Object.assign(state,money());switchTab('kalkan');preset('max');}
+  if(n===3){if(state.month>0||state.alloc.cash>50){Object.assign(state,money());preset('max',true);}switchTab('kalem');storm(12);}
+  if(n===4)switchTab('akademi');}
+function answer(i){const z=state.quiz,q=QUIZ[z.i];if(z.pick!==null)return;z.pick=i;if(i===q.a){z.ok++;if(!z.paid[z.i]){z.paid[z.i]=true;gainXP(30);}}
+  if(z.i===QUIZ.length-1&&z.ok>=4){state.vip=true;quest('vip');}render();}
+function nextQ(){const z=state.quiz;z.i++;z.pick=null;if(z.i>=QUIZ.length)z.done=true;render();}
+function retry(){Object.assign(state.quiz,{i:0,ok:0,pick:null,done:false});render();}
+function resetApp(){state={...money(),xp:160,streak:5,tax:true,vip:false,quests:newQuests(),quiz:{i:0,ok:0,pick:null,done:false,paid:{}}};tq=[];$('tax').checked=true;setScenario('real');switchTab('kalem');}
+
+// ---------- KALE ----------
+function castle(l){return [
+`<path d="M110 134L150 76L190 134Z" fill="#E0B15A" stroke="#7A520C" stroke-width="2"/><path d="M138 134L150 100L162 134Z" fill="#3b2410"/><path d="M150 76V60" stroke="#F4EBD3" stroke-width="2"/><path d="M150 60L166 65L150 70Z" fill="#C2410C"/>`,
+`<rect x="112" y="92" width="76" height="42" fill="#A9682F" stroke="#5A3416" stroke-width="2"/><path d="M104 94L150 56L196 94Z" fill="#7C4519" stroke="#4a2a0e" stroke-width="2"/><rect x="140" y="108" width="20" height="26" fill="#3b2410"/><rect x="120" y="104" width="12" height="12" fill="#F7DE9B"/><rect x="168" y="104" width="12" height="12" fill="#F7DE9B"/>`,
+`<rect x="122" y="64" width="56" height="70" fill="#A8A696" stroke="#55534a" stroke-width="2"/><path d="M116 66V46H128V54H144V46H156V54H172V46H184V66Z" fill="#CFCBB9" stroke="#55534a" stroke-width="2"/><path d="M138 134V110A12 12 0 0 1 162 110V134Z" fill="#2E3B35"/><rect x="144" y="78" width="12" height="16" rx="6" fill="#F7DE9B"/>`,
+`<rect x="92" y="82" width="116" height="52" fill="#8D9389" stroke="#33413a" stroke-width="2"/><rect x="86" y="60" width="28" height="74" fill="#B4B7AA" stroke="#33413a" stroke-width="2"/><rect x="186" y="60" width="28" height="74" fill="#B4B7AA" stroke="#33413a" stroke-width="2"/><path d="M82 60L100 38L118 60ZM182 60L200 38L218 60Z" fill="#C2410C"/><rect x="130" y="62" width="40" height="72" fill="#D3D1C2" stroke="#33413a" stroke-width="2"/><path d="M140 134V108A10 10 0 0 1 160 108V134Z" fill="#1B2823"/><rect x="96" y="78" width="8" height="12" rx="4" fill="#F7DE9B"/><rect x="196" y="78" width="8" height="12" rx="4" fill="#F7DE9B"/>`,
+`<rect x="86" y="78" width="128" height="56" fill="url(#gg)" stroke="#7A520C" stroke-width="2"/><rect x="78" y="54" width="30" height="80" fill="url(#gg)" stroke="#7A520C" stroke-width="2"/><rect x="192" y="54" width="30" height="80" fill="url(#gg)" stroke="#7A520C" stroke-width="2"/><rect x="128" y="44" width="44" height="90" fill="#F7DE9B" stroke="#7A520C" stroke-width="2"/><path d="M74 54L93 32L112 54ZM188 54L207 32L226 54ZM123 44L150 22L177 44Z" fill="#C2410C"/><path d="M138 134V104A12 12 0 0 1 162 104V134Z" fill="#0D3B2E"/><circle cx="150" cy="68" r="7" fill="#C2410C" stroke="#fff" stroke-width="1.5"/>`][l];}
+function damage(h){if(h>=99)return '';
+  let s='<g fill="none" stroke="#1a0d05" stroke-width="2.4" stroke-linejoin="round"><path d="M132 92L139 101L133 109L141 119L137 128"/>';
+  if(h<90)s+='<path d="M170 88L163 98L171 106L164 116L169 130"/><path d="M146 72L153 80L147 88"/></g><g fill="#5d4630"><path d="M100 140L108 130L117 141Z"/><path d="M180 142L189 131L197 141Z"/><path d="M122 144L128 137L134 145Z"/></g><g fill="#E3DDCF" opacity=".35"><circle cx="128" cy="50" r="9"/><circle cx="138" cy="36" r="12"/><circle cx="154" cy="22" r="14"/></g><g>';
+  return s+'</g>';}
+
+// ---------- EKRAN ----------
+function renderChart(){const h=state.hist;
+  if(chart){chart.data.labels=h.l;[h.n,h.r,h.c].forEach((d,i)=>chart.data.datasets[i].data=d);chart.update();return;}
+  Chart.defaults.font.family='DM Sans';Chart.defaults.color='#4b483f';
+  const ds=(label,data,c,x={})=>({label,data,borderColor:c,backgroundColor:c,borderWidth:2.5,tension:.2,pointRadius:0,pointHoverRadius:4,...x});
+  chart=new Chart($('chart'),{type:'line',data:{labels:h.l,datasets:[ds('Nominal bakiye',h.n,'#8f8a7c',{borderDash:[5,4]}),ds('Reel alım gücü',h.r,'#14533C',{borderWidth:3.5}),ds('Nakitte kalsaydı (reel)',h.c,'#C2410C')]},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:12,boxHeight:2,font:{size:11.5}}},tooltip:{callbacks:{title:i=>i[0].label+'. ay',label:c=>c.dataset.label+': '+tl(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},title:{display:true,text:'Ay'},ticks:{maxTicksLimit:7,font:{size:11}}},y:{grid:{color:'#eee8da'},ticks:{maxTicksLimit:6,font:{size:11},callback:v=>v.toLocaleString('tr-TR')}}}}});}
+function buildStatic(){
+  $('scn').innerHTML=Object.entries(SCENARIOS).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
+  $('assets').innerHTML=KEYS.map(k=>`<div class="bg-white rounded-2xl px-3 py-2.5 border border-sand-200"><div class="flex justify-between gap-2"><div><h3 class="text-sm font-bold"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:${ASSETS[k].color}"></span>${ASSETS[k].name}</h3><p class="text-mini text-sand-500"><b id="r-${k}"></b> ${ASSETS[k].note}</p></div><div class="text-right shrink-0"><b id="a-${k}" class="text-sm"></b><p id="t-${k}" class="text-mini text-sand-500"></p></div></div><input id="s-${k}" type="range" min="0" max="100" aria-label="${ASSETS[k].name} payı" oninput="setAlloc('${k}',this.value)"></div>`).join('');
+  const row=(id,n,a,b,s)=>`<div class="grid grid-cols-[150px_1fr_62px] items-center gap-3 text-sm"><label for="${id}">${n}</label><input id="${id}" class="dark-slider" type="range" min="${a}" max="${b}" step="0.1" oninput="${s}"><b id="${id}-v" class="text-right text-gold-300"></b></div>`;
+  $('rates').innerHTML=row('i-inf','Yıllık enflasyon',5,80,'state.inf=+this.value;render()')+['deposit','ppf','gold'].map(k=>row('i-'+k,ASSETS[k].name,-20,80,`state.rates.${k}=+this.value;render()`)).join('');
+}
+function render(){
+  const N=total(),R=real(),H=health(),L=level(),S=shield(),ret=H-100,y=portYield(),er=((1+y/100)/(1+state.inf/100)-1)*100;
+  // Kalem
+  $('lvl').textContent='Seviye '+(L+1);$('xp').textContent=state.xp+' XP';$('streak').textContent=state.streak;$('vip').classList.toggle('hidden',!state.vip);
+  $('tier').textContent=TIERS[L][0];const nx=TIERS[L+1];$('next').textContent=nx?`${nx[0]} için ${nx[1]-state.xp} XP`:'En üst seviye';
+  $('xpbar').style.width=(nx?(state.xp-TIERS[L][1])/(nx[1]-TIERS[L][1])*100:100)+'%';
+  $('month-b').textContent=state.month?state.month+'. ay':'Başlangıç';$('shield-b').textContent='🛡️ Kalkan '+pct(S,0);
+  $('castle').innerHTML=castle(L);$('damage').innerHTML=damage(H);$('shield').setAttribute('opacity',(S/100).toFixed(2));
+  $('hp').style.width=Math.min(100,H)+'%';$('hp-t').textContent=pct(H,1);const c=H>=99?'#8FD0A8':H>=90?'#E8C37A':'#F08A54';$('hp').style.background=c;$('hp-t').style.color=c;
+  $('nudge').classList.toggle('hidden',state.alloc.cash<=20);$('nudge-t').innerHTML=`Birikiminin <b>${pct(state.alloc.cash,0)}</b> kadarı nakitte. Bir yılda yaklaşık <b>${tl(state.bal.cash*(1-1/(1+state.inf/100)))}</b> alım gücü kaybedebilirsin.`;
+  $('nom').textContent=tl(N);$('real').textContent=tl(R);
+  // Kalkan
+  $('sh-pow').textContent=pct(S,0);$('sh-bar').style.width=S+'%';$('sh-y').textContent=pct(y);$('sh-i').textContent=pct(state.inf);$('sh-r').textContent=spct(er);
+  KEYS.forEach(k=>{$('s-'+k).value=state.alloc[k];$('a-'+k).textContent=pct(state.alloc[k],0);$('t-'+k).textContent=tl(state.bal[k]);$('r-'+k).textContent=k==='cash'?'':'Net '+pct(net(k))+' ·';});
+  // Fırtına
+  $('inf-b').textContent='Enflasyon '+pct(state.inf);$('ch-m').textContent=state.month+'. ay';renderChart();
+  const f=$('fb'),set=(cl,t,d)=>{f.className='rounded-2xl p-3.5 border '+cl;$('fb-t').textContent=t;$('fb-d').textContent=d;};
+  if(!state.month)set('bg-white border-sand-200','Fırtına başlamadı','Önce nakitle dene, sonra kalkanını kuşanıp aynı fırtınayı tekrarla.');
+  else if(ret>=-.05)set('bg-pine-50 border-pine-300','Kale ayakta',`${state.month} ay sonunda alım gücün ${spct(ret)}. Nakitte kalsaydın ${tl(state.cashOnly/state.cum)} ederdi.`);
+  else if(N>state.cashOnly*1.01)set('bg-gold-100 border-gold-300','Para yanılsaması',`Bakiyen büyüdü ama alım gücün ${pct(-ret)} azaldı. Nakitte kalsaydın kayıp ${pct((1-state.cashOnly/state.cum/state.principal)*100)} olurdu.`);
+  else set('bg-ember-50 border-ember-200','Surlar çatladı',`Bakiye hâlâ ${tl(N)} görünüyor ama bugün ${tl(R)} kadar mal alıyor. Alım gücü kaybı: ${pct(-ret)}.`);
+  // Akademi
+  const z=state.quiz;
+  if(z.done)$('quiz').innerHTML=`<h3 class="text-lg font-bold">${z.ok} / ${QUIZ.length} doğru</h3><p class="text-note text-sand-500 mb-2">${state.vip?'VIP dersler açıldı. Bunun için bakiyene bakmadık.':'VIP için en az 4 doğru gerekiyor. Açıklamaları okuyup yeniden dene.'}</p><button onclick="retry()" class="px-4 py-2 rounded-xl bg-pine-600 text-white text-sm font-bold">Yeniden çöz</button>`;
+  else{const q=QUIZ[z.i],p=z.pick;$('quiz').innerHTML=`<p class="text-mini font-bold text-sand-500">Soru ${z.i+1} / ${QUIZ.length} · doğru yanıt +30 XP</p><p class="text-[15px] leading-5 font-bold my-2">${q.q}</p><div class="space-y-1.5">${q.o.map((o,i)=>{let c='bg-sand-50 border-sand-300 hover:bg-pine-50',m='';if(p!==null){c='bg-white border-sand-200 text-sand-500';if(i===q.a){c='bg-pine-100 border-pine-500 font-bold';m=' ✓';}else if(i===p){c='bg-ember-50 border-ember-600';m=' ✗';}}return `<button ${p!==null?'disabled':''} onclick="answer(${i})" class="w-full text-left text-note px-3 py-2 rounded-xl border ${c}">${o}${m}</button>`;}).join('')}</div>${p!==null?`<p class="text-note mt-2 bg-sand-100 rounded-xl p-2.5">${q.e}</p><button onclick="nextQ()" class="mt-2 w-full py-2 rounded-xl bg-pine-600 text-white text-sm font-bold">${z.i<QUIZ.length-1?'Sonraki soru':'Sonucu gör'}</button>`:''}`;}
+  $('quests').innerHTML=state.quests.map(q=>`<div class="rounded-xl px-3 py-2 border ${q.done?'bg-pine-50 border-pine-200':'bg-white border-sand-200'} flex items-center gap-2.5"><span class="text-xl">${q.done?'✅':q.i}</span><div class="flex-1"><b class="text-sm">${q.t}</b><p class="text-mini text-sand-500">${q.d}</p></div><b class="text-mini text-pine-600">+${q.xp} XP</b></div>`).join('');
+  $('lessons').innerHTML=LESSONS.map(([t,d,v])=>v&&!state.vip?`<div class="bg-sand-100 rounded-xl border border-sand-200 px-3 py-2.5 text-note text-sand-500">🔒 ${t} <span class="float-right">VIP</span></div>`:`<details class="bg-white rounded-xl border border-sand-200 px-3 py-2.5 text-note"><summary class="font-bold cursor-pointer">${t}</summary><p class="mt-1.5 text-sand-700">${d}</p></details>`).join('');
+  // Panel
+  $('p-nom').textContent=tl(N);$('p-real').textContent=tl(R);$('p-ret').textContent=spct(ret);$('p-ret').style.color=ret<-.05?'#F08A54':'#8FD0A8';$('p-ill').textContent=tl(N-R);
+  $('i-inf').value=state.inf;$('i-inf-v').textContent=pct(state.inf);['deposit','ppf','gold'].forEach(k=>{$('i-'+k).value=state.rates[k];$('i-'+k+'-v').textContent=pct(state.rates[k]);});
+  $('scn').value=state.scn;const s=SCENARIOS[state.scn],ch=state.inf!==s.inf||['deposit','ppf','gold'].some(k=>state.rates[k]!==s[k]);$('scn-note').textContent=ch?'Oranlar elle değiştirildi. Kaynaklı veriye dönmek için “Her şeyi sıfırla”.':s.note;
+}
+// Büyük ekranda telefonu ve paneli ekrana sığdır
+function fit(){const big=innerWidth>=1024,z=big?Math.max(.7,Math.min(1.35,(innerHeight-40)/790,innerWidth/980)):1;$('phone').style.zoom=z;$('panel').style.zoom=big?Math.min(z,1.2):1;}
+addEventListener('resize',fit);
+$('clock').textContent=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+buildStatic();resetApp();fit();
+</script>
+</body></html>

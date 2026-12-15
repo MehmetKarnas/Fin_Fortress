@@ -1,0 +1,13 @@
+{
+  "name": "finfortress",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enflasyonun birikime etkisini gösteren oyunlaştırılmış tasarruf prototipi",
+  "scripts": { "build": "python3 build.py" },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.0.0",
+    "@fontsource-variable/fraunces": "^5.0.0",
+    "chart.js": "4.4.1",
+    "tailwindcss": "^3.4.0"
+  }
+}
